@@ -38,7 +38,7 @@
 #include <math.h>
 #include <esp_log.h>
 #include <string.h>
-#include <ets_sys.h>
+#include <esp_rom_sys.h>
 
 #define I2C_FREQ_HZ (100000) // 100kHz
 
@@ -97,7 +97,7 @@ static esp_err_t read_reg_modbus(i2c_dev_t *dev, uint8_t reg, uint8_t len, uint8
          */
         ESP_LOGD(TAG, "i2c_dev_probe(): %s", esp_err_to_name(err));
     }
-    ets_delay_us(DELAY_T1_US);
+    esp_rom_delay_us(DELAY_T1_US);
 
     err =  i2c_dev_write(dev, NULL, 0, req, sizeof(req));
     if (err != ESP_OK)
@@ -105,7 +105,7 @@ static esp_err_t read_reg_modbus(i2c_dev_t *dev, uint8_t reg, uint8_t len, uint8
         ESP_LOGE(TAG, "i2c_dev_write(): %s", esp_err_to_name(err));
         goto fail;
     }
-    ets_delay_us(DELAY_T2_US);
+    esp_rom_delay_us(DELAY_T2_US);
 
     err = i2c_dev_read(dev, NULL, 0, resp, sizeof(resp));
     if (err != ESP_OK)
@@ -168,9 +168,7 @@ esp_err_t am2320_init_desc(i2c_dev_t *dev, i2c_port_t port, gpio_num_t sda_gpio,
     dev->addr = AM2320_I2C_ADDR;
     dev->cfg.sda_io_num = sda_gpio;
     dev->cfg.scl_io_num = scl_gpio;
-#if HELPER_TARGET_IS_ESP32
     dev->cfg.master.clk_speed = I2C_FREQ_HZ;
-#endif
 
     return i2c_dev_create_mutex(dev);
 }
@@ -217,7 +215,7 @@ esp_err_t am2320_get_model(i2c_dev_t *dev, uint16_t *model)
     CHECK_ARG(dev && model);
 
     uint8_t buf[2] = { 0 };
-    CHECK(read_reg_modbus(dev, REG_T_H, 2, buf));
+    CHECK(read_reg_modbus(dev, REG_MODEL_H, 2, buf));
     *model = ((uint16_t)buf[0] << 8) + buf[1];
 
     return ESP_OK;
